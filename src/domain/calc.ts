@@ -22,9 +22,19 @@ export function computeBalances(accounts: Account[], txs: Transaction[]): Map<nu
   return balances;
 }
 
-/** Total balance counts active accounts only (archived ones are kept for history). */
+const sumBalances = (accounts: Account[], balances: Map<number, Money>) => accounts.reduce((sum, a) => sum + (balances.get(a.id) ?? 0), 0);
+
+/**
+ * Spendable total: active, non-savings accounts only.
+ * Archived accounts are kept for history; savings accounts are reported by `savingsBalance`.
+ */
 export function totalBalance(accounts: Account[], balances: Map<number, Money>): Money {
-  return accounts.filter((a) => a.isActive).reduce((sum, a) => sum + (balances.get(a.id) ?? 0), 0);
+  return sumBalances(accounts.filter((a) => a.isActive && !a.isSavings), balances);
+}
+
+/** Money set aside in active savings accounts, kept apart from the spendable total. */
+export function savingsBalance(accounts: Account[], balances: Map<number, Money>): Money {
+  return sumBalances(accounts.filter((a) => a.isActive && a.isSavings), balances);
 }
 
 export interface PeriodSummary {

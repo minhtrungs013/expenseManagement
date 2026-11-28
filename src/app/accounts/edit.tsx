@@ -27,12 +27,13 @@ function AccountEdit() {
   const [type, setType] = useState<AccountType>(editing?.type ?? 'bank');
   const [initial, setInitial] = useState(Math.abs(editing?.initialBalance ?? 0));
   const [negative, setNegative] = useState((editing?.initialBalance ?? 0) < 0);
+  const [isSavings, setIsSavings] = useState(editing?.isSavings ?? false);
   const [saving, setSaving] = useState(false);
 
   const save = async () => {
     setSaving(true);
     const ok = await mutate(
-      (d) => saveAccount(d, { name, type, initialBalance: negative ? -initial : initial }, editing?.id),
+      (d) => saveAccount(d, { name, type, initialBalance: negative ? -initial : initial, isSavings }, editing?.id),
       editing ? 'Đã cập nhật tài khoản' : 'Đã thêm tài khoản',
     );
     setSaving(false);
@@ -76,6 +77,21 @@ function AccountEdit() {
             <Chip key={t.value} label={t.label} selected={type === t.value} onPress={() => setType(t.value)} />
           ))}
         </Row>
+      </Field>
+      <Field label="Mục đích">
+        <Segmented
+          options={[
+            { value: 'spending', label: 'Chi tiêu' },
+            { value: 'savings', label: 'Tiết kiệm' },
+          ]}
+          value={isSavings ? 'savings' : 'spending'}
+          onChange={(v) => setIsSavings(v === 'savings')}
+        />
+        <Txt variant="small">
+          {isSavings
+            ? 'Số dư tài khoản này được tách riêng vào mục Tiết kiệm, không cộng vào tổng số dư. Dùng "Chuyển" để gửi tiền vào hoặc rút ra.'
+            : 'Số dư tài khoản này được cộng vào tổng số dư.'}
+        </Txt>
       </Field>
       <Field label="Số dư ban đầu (₫)">
         <Segmented

@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { PressableScale } from '@/components/motion';
 import { accountTypeMeta } from '@/components/finance';
 import { Body, Button, Card, Divider, IconBadge, IconButton, Ionicons, Row, SectionHeader, Txt } from '@/components/ui';
-import { totalBalance } from '@/domain/calc';
+import { savingsBalance, totalBalance } from '@/domain/calc';
 import { formatMoney } from '@/domain/money';
 import type { Account } from '@/domain/types';
 import { useData } from '@/state/DataProvider';
@@ -13,7 +13,8 @@ import { useColors } from '@/theme/ThemeProvider';
 export default function AccountsScreen() {
   const c = useColors();
   const { accounts, balances } = useData();
-  const active = accounts.filter((a) => a.isActive);
+  const spending = accounts.filter((a) => a.isActive && !a.isSavings);
+  const savings = accounts.filter((a) => a.isActive && a.isSavings);
   const archived = accounts.filter((a) => !a.isActive);
 
   const list = (items: Account[], muted = false) => (
@@ -50,9 +51,32 @@ export default function AccountsScreen() {
       <Card>
         <Txt variant="muted">Tổng số dư (tài khoản đang dùng)</Txt>
         <Txt style={{ fontSize: 28, fontWeight: '800', marginTop: 4 }}>{formatMoney(totalBalance(accounts, balances))}</Txt>
+        {savings.length > 0 && (
+          <>
+            <View style={{ marginTop: 12 }}>
+              <Divider />
+            </View>
+            <Row style={{ justifyContent: 'space-between', paddingTop: 10 }}>
+              <Row gap={6}>
+                <Ionicons name="lock-closed-outline" size={14} color={c.income} />
+                <Txt variant="muted">Tiết kiệm (tách riêng)</Txt>
+              </Row>
+              <Txt style={{ fontWeight: '800' }} color={c.income}>
+                {formatMoney(savingsBalance(accounts, balances))}
+              </Txt>
+            </Row>
+          </>
+        )}
       </Card>
-      {active.length > 0 ? list(active) : <Txt variant="muted">Chưa có tài khoản nào đang dùng.</Txt>}
+      {spending.length > 0 ? list(spending) : <Txt variant="muted">Chưa có tài khoản chi tiêu nào đang dùng.</Txt>}
       <Button title="Thêm tài khoản" icon="add" variant="secondary" onPress={() => router.push('/accounts/edit')} />
+      {savings.length > 0 && (
+        <>
+          <SectionHeader title="Tiết kiệm" />
+          <Txt variant="small">Không cộng vào tổng số dư. Dùng "Chuyển" để gửi tiền vào hoặc rút ra.</Txt>
+          {list(savings)}
+        </>
+      )}
       {archived.length > 0 && (
         <>
           <SectionHeader title="Đã lưu trữ" />

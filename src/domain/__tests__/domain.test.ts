@@ -1,6 +1,6 @@
 import { describe, expect, test } from '@jest/globals';
 
-import { budgetProgress, budgetStatus, computeBalances, expensesByCategory, savingRate, summarize, totalBalance, trend } from '../calc';
+import { budgetProgress, budgetStatus, computeBalances, expensesByCategory, savingRate, savingsBalance, summarize, totalBalance, trend } from '../calc';
 import { applyFilter, EMPTY_FILTER } from '../filter';
 import { formatCompact, formatMoney, formatSigned, parseAmount } from '../money';
 import type { Account, Budget, Category, Transaction } from '../types';
@@ -8,8 +8,8 @@ import { AppError, normalizeHex, normalizeTransaction } from '../validation';
 
 const NOW = '2026-10-02T00:00:00.000Z';
 
-function account(id: number, initialBalance: number, isActive = true): Account {
-  return { id, name: `Acc ${id}`, type: 'bank', currency: 'VND', initialBalance, isActive, createdAt: NOW, updatedAt: NOW };
+function account(id: number, initialBalance: number, isActive = true, isSavings = false): Account {
+  return { id, name: `Acc ${id}`, type: 'bank', currency: 'VND', initialBalance, isActive, isSavings, createdAt: NOW, updatedAt: NOW };
 }
 
 function category(id: number, type: 'income' | 'expense', name = `Cat ${id}`, isActive = true): Category {
@@ -57,6 +57,13 @@ describe('balances', () => {
   test('archived accounts are excluded from the total', () => {
     const accounts = [account(1, 1_000_000), account(2, 500_000, false)];
     expect(totalBalance(accounts, computeBalances(accounts, []))).toBe(1_000_000);
+  });
+
+  test('savings accounts are kept out of the total and summed separately', () => {
+    const accounts = [account(1, 1_000_000), account(2, 3_000_000, true, true), account(3, 9_000_000, false, true)];
+    const b = computeBalances(accounts, [tx({ type: 'transfer', amount: 400_000, fromAccountId: 1, toAccountId: 2 })]);
+    expect(totalBalance(accounts, b)).toBe(600_000);
+    expect(savingsBalance(accounts, b)).toBe(3_400_000);
   });
 });
 

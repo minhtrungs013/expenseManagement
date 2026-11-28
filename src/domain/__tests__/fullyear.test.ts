@@ -12,16 +12,16 @@ const END = '2026-10-02';
 const YEAR = { from: '2025-10-03', to: END };
 
 const accounts: Account[] = [
-  { id: 1, name: 'Tiền mặt', type: 'cash', currency: 'VND', initialBalance: 1_000_000, isActive: true, createdAt: NOW, updatedAt: NOW },
-  { id: 2, name: 'Vietcombank', type: 'bank', currency: 'VND', initialBalance: 20_000_000, isActive: true, createdAt: NOW, updatedAt: NOW },
-  { id: 3, name: 'Momo', type: 'ewallet', currency: 'VND', initialBalance: 500_000, isActive: true, createdAt: NOW, updatedAt: NOW },
+  { id: 1, name: 'Tiền mặt', type: 'cash', currency: 'VND', initialBalance: 1_000_000, isActive: true, isSavings: false, createdAt: NOW, updatedAt: NOW },
+  { id: 2, name: 'Vietcombank', type: 'bank', currency: 'VND', initialBalance: 20_000_000, isActive: true, isSavings: false, createdAt: NOW, updatedAt: NOW },
+  { id: 3, name: 'Momo', type: 'ewallet', currency: 'VND', initialBalance: 500_000, isActive: true, isSavings: false, createdAt: NOW, updatedAt: NOW },
 ];
 
 const expenseKeys = ['food', 'housing', 'transport', 'shopping', 'entertainment', 'health', 'education', 'bills', 'travel', 'family', 'other'] as const;
 const incomeKeys = ['salary', 'freelance', 'bonus', 'gift'] as const;
 const categories: Category[] = [
-  ...expenseKeys.map((k, i) => ({ id: 10 + i, name: k, type: 'expense' as const, icon: '•', color: '#000000', isActive: true, createdAt: NOW, updatedAt: NOW })),
-  ...incomeKeys.map((k, i) => ({ id: 30 + i, name: k, type: 'income' as const, icon: '•', color: '#000000', isActive: true, createdAt: NOW, updatedAt: NOW })),
+  ...expenseKeys.map((k, i) => ({ id: 10 + i, name: k, type: 'expense' as const, icon: '•', color: '#000000', isActive: true, isSavings: false, createdAt: NOW, updatedAt: NOW })),
+  ...incomeKeys.map((k, i) => ({ id: 30 + i, name: k, type: 'income' as const, icon: '•', color: '#000000', isActive: true, isSavings: false, createdAt: NOW, updatedAt: NOW })),
 ];
 const refs: DemoRefs = {
   accounts: { cash: 1, bank: 2, wallet: 3 },

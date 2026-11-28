@@ -15,6 +15,8 @@ export interface Account {
   currency: string;
   initialBalance: Money;
   isActive: boolean;
+  /** Savings accounts are kept out of the spendable total and shown separately. */
+  isSavings: boolean;
   createdAt: string;
   updatedAt: string;
 }

@@ -16,6 +16,7 @@ interface AccountRow {
   currency: string;
   initial_balance: number;
   is_active: number;
+  is_savings: number;
   created_at: string;
   updated_at: string;
 }
@@ -58,6 +59,7 @@ const toAccount = (r: AccountRow): Account => ({
   currency: r.currency,
   initialBalance: r.initial_balance,
   isActive: r.is_active === 1,
+  isSavings: r.is_savings === 1,
   createdAt: r.created_at,
   updatedAt: r.updated_at,
 });
@@ -127,6 +129,8 @@ export interface AccountInput {
   name: string;
   type: AccountType;
   initialBalance: Money;
+  /** Missing in backups made before savings accounts existed. */
+  isSavings?: boolean;
 }
 
 const ACCOUNT_TYPES: AccountType[] = ['cash', 'bank', 'ewallet', 'credit', 'investment', 'other'];
@@ -143,13 +147,13 @@ export async function saveAccount(db: SQLiteDatabase, raw: AccountInput, id?: nu
   const now = nowIso();
   if (id == null) {
     await db.runAsync(
-      'INSERT INTO accounts (name, type, initial_balance, created_at, updated_at) VALUES (?, ?, ?, ?, ?)',
-      input.name, input.type, input.initialBalance, now, now,
+      'INSERT INTO accounts (name, type, initial_balance, is_savings, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
+      input.name, input.type, input.initialBalance, input.isSavings ? 1 : 0, now, now,
     );
   } else {
     const r = await db.runAsync(
-      'UPDATE accounts SET name = ?, type = ?, initial_balance = ?, updated_at = ? WHERE id = ?',
-      input.name, input.type, input.initialBalance, now, id,
+      'UPDATE accounts SET name = ?, type = ?, initial_balance = ?, is_savings = ?, updated_at = ? WHERE id = ?',
+      input.name, input.type, input.initialBalance, input.isSavings ? 1 : 0, now, id,
     );
     if (r.changes === 0) throw new AppError('Không tìm thấy tài khoản');
   }
@@ -345,8 +349,8 @@ export async function importBackup(db: SQLiteDatabase, data: unknown): Promise<v
     await txn.execAsync('DELETE FROM budgets; DELETE FROM transactions; DELETE FROM categories; DELETE FROM accounts;');
     for (const a of accounts) {
       await txn.runAsync(
-        'INSERT INTO accounts (id, name, type, currency, initial_balance, is_active, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-        a.id, a.name, a.type, a.currency || 'VND', a.initialBalance, a.isActive ? 1 : 0, a.createdAt, a.updatedAt,
+        'INSERT INTO accounts (id, name, type, currency, initial_balance, is_active, is_savings, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        a.id, a.name, a.type, a.currency || 'VND', a.initialBalance, a.isActive ? 1 : 0, a.isSavings ? 1 : 0, a.createdAt, a.updatedAt,
       );
     }
     for (const c of categories) {

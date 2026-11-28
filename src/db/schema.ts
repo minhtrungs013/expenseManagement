@@ -99,6 +99,11 @@ export async function migrateDbIfNeeded(db: SQLiteDatabase): Promise<void> {
     version = 1;
   }
 
+  if (version < 2) {
+    await db.execAsync('ALTER TABLE accounts ADD COLUMN is_savings INTEGER NOT NULL DEFAULT 0');
+    version = 2;
+  }
+
   await db.execAsync(`PRAGMA user_version = ${version}`);
 }
 

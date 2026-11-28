@@ -24,7 +24,7 @@ import {
   Txt,
   type IconName,
 } from '@/components/ui';
-import { budgetProgress, summarize, totalBalance } from '@/domain/calc';
+import { budgetProgress, savingsBalance, summarize, totalBalance } from '@/domain/calc';
 import { currentMonthRange, formatLongDate, today } from '@/domain/dates';
 import { formatCompact } from '@/domain/money';
 import type { TxType } from '@/domain/types';
@@ -39,7 +39,9 @@ export default function Dashboard() {
   const month = useMemo(currentMonthRange, []);
   const summary = useMemo(() => summarize(transactions, month), [transactions, month]);
   const total = totalBalance(accounts, balances);
+  const savings = savingsBalance(accounts, balances);
   const activeAccounts = accounts.filter((a) => a.isActive);
+  const hasSavings = activeAccounts.some((a) => a.isSavings);
   const topBudgets = useMemo(
     () =>
       budgets
@@ -78,6 +80,17 @@ export default function Dashboard() {
                   </Txt>
                   <AnimatedMoney value={summary.net} signed color={fg} style={{ fontWeight: '800' }} />
                 </Row>
+                {hasSavings && (
+                  <Row style={{ marginTop: 8, justifyContent: 'space-between' }}>
+                    <Row gap={6}>
+                      <Ionicons name="lock-closed-outline" size={12} color={fg} style={{ opacity: 0.8 }} />
+                      <Txt variant="small" color={fg} style={{ opacity: 0.8 }}>
+                        Tiết kiệm (tách riêng)
+                      </Txt>
+                    </Row>
+                    <AnimatedMoney value={savings} color={fg} style={{ fontWeight: '800' }} />
+                  </Row>
+                )}
               </LinearGradient>
             </Appear>
 
@@ -98,9 +111,12 @@ export default function Dashboard() {
                   return (
                     <PressableScale key={a.id} onPress={() => router.push({ pathname: '/accounts/edit', params: { id: a.id } })} style={[styles.accountCard, surface(c)]}>
                       <IconBadge name={accountTypeMeta(a.type).icon} color={c.link} bg={c.primarySoft} size={36} />
-                      <Txt variant="small" numberOfLines={1} style={{ marginTop: 10 }}>
-                        {a.name}
-                      </Txt>
+                      <Row gap={4} style={{ marginTop: 10 }}>
+                        {a.isSavings && <Ionicons name="lock-closed" size={11} color={c.income} />}
+                        <Txt variant="small" numberOfLines={1} style={{ flexShrink: 1 }}>
+                          {a.name}
+                        </Txt>
+                      </Row>
                       <AnimatedMoney value={bal} style={{ fontWeight: '800', fontSize: 16 }} color={bal < 0 ? c.expense : c.text} numberOfLines={1} adjustsFontSizeToFit />
                     </PressableScale>
                   );
