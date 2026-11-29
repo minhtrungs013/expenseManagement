@@ -4,14 +4,14 @@ import { memo, useState } from 'react';
 import { Platform, StyleSheet, View, type TextProps } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
-import { addMonths, formatDate, formatMonth, fromISODate, toISODate } from '@/domain/dates';
+import { addMonths, formatDate, formatMonth, formatPeriod, fromISODate, shiftPeriod, toISODate, type Period, type PeriodMode } from '@/domain/dates';
 import { formatMoney, formatSigned } from '@/domain/money';
 import type { AccountType, ISODate, Transaction } from '@/domain/types';
 import { useData } from '@/state/DataProvider';
 import { useColors } from '@/theme/ThemeProvider';
 
 import { PressableScale, useCountUp } from './motion';
-import { Button, CategoryIcon, IconBadge, IconButton, Ionicons, Row, SelectField, Sheet, Txt, type IconName } from './ui';
+import { Button, CategoryIcon, IconBadge, IconButton, Ionicons, Row, Segmented, SelectField, Sheet, Txt, type IconName } from './ui';
 
 export const ACCOUNT_TYPES: { value: AccountType; label: string; icon: IconName }[] = [
   { value: 'cash', label: 'Tiền mặt', icon: 'cash-outline' },
@@ -35,8 +35,11 @@ function openTransaction(id: number) {
   router.push({ pathname: '/transaction', params: { id } });
 }
 
-/** One transaction line; tapping opens it for editing. Memoized so long lists only re-render changed rows. */
-export const TransactionRow = memo(function TransactionRow({ tx }: { tx: Transaction }) {
+/**
+ * One transaction line; tapping opens it for editing. Memoized so long lists only re-render changed rows.
+ * With `accountId`, transfers are signed from that account's side (in = +, out = −).
+ */
+export const TransactionRow = memo(function TransactionRow({ tx, accountId }: { tx: Transaction; accountId?: number }) {
   const c = useColors();
   const { categoryById, accountById } = useData();
 
@@ -56,9 +59,9 @@ export const TransactionRow = memo(function TransactionRow({ tx }: { tx: Transac
     icon = <CategoryIcon icon={cat?.icon ?? '📦'} color={cat?.color ?? '#64748B'} />;
   }
 
-  const sign = txSign(tx);
+  const sign = tx.type === 'transfer' && accountId != null ? (tx.toAccountId === accountId ? 1 : -1) : txSign(tx);
   const amountText = sign === 0 ? formatSigned(tx.amount).replace('+', '') : formatSigned(sign * tx.amount);
-  const amountColor = sign > 0 ? c.income : sign < 0 ? c.text : c.transfer;
+  const amountColor = tx.type === 'transfer' ? c.transfer : sign > 0 ? c.income : c.text;
 
   return (
     <PressableScale onPress={() => openTransaction(tx.id)} scaleTo={0.98} style={styles.txRow}>
@@ -91,6 +94,27 @@ export function MonthSwitcher({ year, month, onChange }: { year: number; month: 
       </Animated.View>
       <IconButton name="chevron-forward" onPress={() => go(1)} filled />
     </Row>
+  );
+}
+
+const PERIOD_MODES: { value: PeriodMode; label: string }[] = [
+  { value: 'month', label: 'Theo tháng' },
+  { value: 'year', label: 'Theo năm' },
+];
+
+/** Month/year toggle plus arrows to step through periods. */
+export function PeriodSwitcher({ value, onChange }: { value: Period; onChange: (p: Period) => void }) {
+  return (
+    <>
+      <Segmented options={PERIOD_MODES} value={value.mode} onChange={(mode) => onChange({ ...value, mode })} />
+      <Row style={{ justifyContent: 'space-between' }}>
+        <IconButton name="chevron-back" onPress={() => onChange(shiftPeriod(value, -1))} filled />
+        <Animated.View key={formatPeriod(value)} entering={FadeIn.duration(250)}>
+          <Txt variant="h2">{formatPeriod(value)}</Txt>
+        </Animated.View>
+        <IconButton name="chevron-forward" onPress={() => onChange(shiftPeriod(value, 1))} filled />
+      </Row>
+    </>
   );
 }
 

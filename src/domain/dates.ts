@@ -60,3 +60,35 @@ export function formatDayHeader(s: ISODate, now: ISODate = today()): string {
 export function formatMonth(year: number, month: number): string {
   return `Tháng ${month + 1}/${year}`;
 }
+
+export function yearRange(year: number): DateRange {
+  return { from: `${year}-01-01`, to: `${year}-12-31` };
+}
+
+export type PeriodMode = 'month' | 'year';
+
+/** A calendar month or year to report on. `month` is 0-based and ignored in year mode. */
+export interface Period {
+  mode: PeriodMode;
+  year: number;
+  month: number;
+}
+
+export function currentPeriod(mode: PeriodMode = 'month'): Period {
+  const now = new Date();
+  return { mode, year: now.getFullYear(), month: now.getMonth() };
+}
+
+export function periodRange(p: Period): DateRange {
+  return p.mode === 'year' ? yearRange(p.year) : monthRange(p.year, p.month);
+}
+
+/** Moves by `delta` months or years, depending on the mode. */
+export function shiftPeriod(p: Period, delta: number): Period {
+  if (p.mode === 'year') return { ...p, year: p.year + delta };
+  return { ...p, ...addMonths(p.year, p.month, delta) };
+}
+
+export function formatPeriod(p: Period): string {
+  return p.mode === 'year' ? `Năm ${p.year}` : formatMonth(p.year, p.month);
+}

@@ -1,6 +1,7 @@
 import { describe, expect, test } from '@jest/globals';
 
-import { budgetProgress, budgetStatus, computeBalances, expensesByCategory, savingRate, savingsBalance, summarize, totalBalance, totalsByCategory, trend } from '../calc';
+import { accountDelta, accountFlow, budgetProgress, budgetStatus, computeBalances, expensesByCategory, savingRate, savingsBalance, summarize, totalBalance, totalsByCategory, trend } from '../calc';
+import { formatPeriod, periodRange, shiftPeriod } from '../dates';
 import { applyFilter, EMPTY_FILTER } from '../filter';
 import { formatCompact, formatMoney, formatSigned, parseAmount } from '../money';
 import type { Account, Budget, Category, Transaction } from '../types';
@@ -59,11 +60,39 @@ describe('balances', () => {
     expect(totalBalance(accounts, computeBalances(accounts, []))).toBe(1_000_000);
   });
 
+  test('account flow splits money in and out of one account', () => {
+    const txs = [
+      tx({ type: 'income', amount: 10_000_000, accountId: 1, categoryId: 20 }),
+      tx({ type: 'expense', amount: 2_000_000, accountId: 1, categoryId: 10 }),
+      tx({ type: 'expense', amount: 999_000, accountId: 2, categoryId: 10 }),
+      tx({ type: 'transfer', amount: 3_000_000, fromAccountId: 1, toAccountId: 2 }),
+      tx({ type: 'transfer', amount: 500_000, fromAccountId: 2, toAccountId: 1 }),
+      tx({ type: 'income', amount: 7_000_000, accountId: 1, categoryId: 20, date: '2026-09-30' }),
+    ];
+    expect(accountFlow(txs, 1, OCT)).toEqual({ income: 10_000_000, expense: 2_000_000, transferIn: 500_000, transferOut: 3_000_000, net: 5_500_000 });
+    expect(accountDelta(txs[3], 1)).toBe(-3_000_000);
+    expect(accountDelta(txs[3], 2)).toBe(3_000_000);
+    expect(accountDelta(txs[2], 1)).toBe(0);
+  });
+
   test('savings accounts are kept out of the total and summed separately', () => {
     const accounts = [account(1, 1_000_000), account(2, 3_000_000, true, true), account(3, 9_000_000, false, true)];
     const b = computeBalances(accounts, [tx({ type: 'transfer', amount: 400_000, fromAccountId: 1, toAccountId: 2 })]);
     expect(totalBalance(accounts, b)).toBe(600_000);
     expect(savingsBalance(accounts, b)).toBe(3_400_000);
+  });
+});
+
+describe('periods', () => {
+  test('month and year ranges, stepping and labels', () => {
+    const nov = { mode: 'month' as const, year: 2026, month: 10 };
+    expect(periodRange(nov)).toEqual({ from: '2026-11-01', to: '2026-11-30' });
+    expect(shiftPeriod({ ...nov, month: 11 }, 1)).toEqual({ mode: 'month', year: 2027, month: 0 });
+    expect(formatPeriod(nov)).toBe('Tháng 11/2026');
+    const y = { ...nov, mode: 'year' as const };
+    expect(periodRange(y)).toEqual({ from: '2026-01-01', to: '2026-12-31' });
+    expect(shiftPeriod(y, -1).year).toBe(2025);
+    expect(formatPeriod(y)).toBe('Năm 2026');
   });
 });
 

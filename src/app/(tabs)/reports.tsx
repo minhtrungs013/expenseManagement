@@ -2,11 +2,11 @@ import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { BarChart, DonutChart } from '@/components/charts';
-import { AnimatedMoney, MonthSwitcher } from '@/components/finance';
+import { AnimatedMoney, PeriodSwitcher } from '@/components/finance';
 import { Appear } from '@/components/motion';
 import { Body, Card, CategoryIcon, Divider, EmptyState, FillBar, IconBadge, Row, SectionHeader, Segmented, Skeleton, surface, TabScreen, Txt } from '@/components/ui';
 import { summarize, totalsByCategory, trend, type Granularity } from '@/domain/calc';
-import { monthRange, today } from '@/domain/dates';
+import { currentPeriod, periodRange, today, type Period } from '@/domain/dates';
 import { formatCompact, formatMoney } from '@/domain/money';
 import type { CategoryType } from '@/domain/types';
 import { useData } from '@/state/DataProvider';
@@ -29,13 +29,13 @@ const MAX_SLICES = 6;
 export default function ReportsScreen() {
   const c = useColors();
   const { ready, transactions, categoryById } = useData();
-  const now = new Date();
-  const [ym, setYm] = useState({ year: now.getFullYear(), month: now.getMonth() });
+  const [period, setPeriod] = useState<Period>(currentPeriod);
   const [granularity, setGranularity] = useState<Granularity>('month');
   const [catType, setCatType] = useState<CategoryType>('expense');
   const [chartWidth, setChartWidth] = useState(0);
 
-  const range = useMemo(() => monthRange(ym.year, ym.month), [ym]);
+  const range = useMemo(() => periodRange(period), [period]);
+  const periodWord = period.mode === 'year' ? 'năm' : 'tháng';
   const summary = useMemo(() => summarize(transactions, range), [transactions, range]);
   const byCategory = useMemo(() => totalsByCategory(transactions, range, catType), [transactions, range, catType]);
   const catTotal = catType === 'income' ? summary.income : summary.expense;
@@ -57,7 +57,7 @@ export default function ReportsScreen() {
   return (
     <TabScreen title="Báo cáo">
       <Body>
-        <MonthSwitcher year={ym.year} month={ym.month} onChange={(year, month) => setYm({ year, month })} />
+        <PeriodSwitcher value={period} onChange={setPeriod} />
         {!ready ? (
           <Skeleton height={160} count={3} />
         ) : (
@@ -89,9 +89,9 @@ export default function ReportsScreen() {
                 <Segmented options={CATEGORY_TYPES} value={catType} onChange={setCatType} colorFor={(v) => (v === 'income' ? c.income : c.expense)} />
                 {slices.length === 0 ? (
                   catType === 'income' ? (
-                    <EmptyState icon="pie-chart-outline" title="Chưa có thu nhập" message="Không có khoản thu nào trong tháng này." />
+                    <EmptyState icon="pie-chart-outline" title="Chưa có thu nhập" message={`Không có khoản thu nào trong ${periodWord} này.`} />
                   ) : (
-                    <EmptyState icon="pie-chart-outline" title="Chưa có chi tiêu" message="Không có khoản chi nào trong tháng này." />
+                    <EmptyState icon="pie-chart-outline" title="Chưa có chi tiêu" message={`Không có khoản chi nào trong ${periodWord} này.`} />
                   )
                 ) : (
                   <View style={{ gap: 14 }}>

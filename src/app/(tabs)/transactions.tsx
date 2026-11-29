@@ -55,6 +55,9 @@ export default function TransactionsScreen() {
   );
   const totals = useMemo(() => summarize(filtered, { from: '0000-01-01', to: '9999-12-31' }), [filtered]);
   const filterCount = activeFilterCount(filter);
+  // Quick account chips: active accounts, plus an archived one if it is the current filter.
+  const chipAccounts = accounts.filter((a) => a.isActive || a.id === filter.accountId);
+  const pickAccount = (accountId: number | null) => setFilter((f) => ({ ...f, accountId: f.accountId === accountId ? null : accountId }));
   const hasQuery = filterCount > 0 || filter.search.trim() !== '';
 
   // Only the first screenful animates in. Rows mounted later (scrolling, searching) appear instantly —
@@ -98,6 +101,14 @@ export default function TransactionsScreen() {
             )}
           </PressableScale>
         </Row>
+        {chipAccounts.length > 1 && (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
+            <Chip label="Tất cả" selected={filter.accountId == null} onPress={() => pickAccount(null)} />
+            {chipAccounts.map((a) => (
+              <Chip key={a.id} label={a.name} icon={accountTypeMeta(a.type).icon} selected={filter.accountId === a.id} onPress={() => pickAccount(a.id)} />
+            ))}
+          </ScrollView>
+        )}
         {hasQuery && filtered.length > 0 && (
           <Animated.View entering={FadeInDown.duration(200)} exiting={FadeOut.duration(150)}>
             <Row style={{ justifyContent: 'space-between' }}>

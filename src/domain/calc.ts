@@ -22,6 +22,39 @@ export function computeBalances(accounts: Account[], txs: Transaction[]): Map<nu
   return balances;
 }
 
+/** Signed effect of a transaction on one account's balance; 0 when the account is not involved. */
+export function accountDelta(tx: Transaction, accountId: number): Money {
+  if (tx.type === 'transfer') return tx.toAccountId === accountId ? tx.amount : tx.fromAccountId === accountId ? -tx.amount : 0;
+  if (tx.accountId !== accountId) return 0;
+  return tx.type === 'income' ? tx.amount : -tx.amount;
+}
+
+export interface AccountFlow {
+  income: Money;
+  expense: Money;
+  transferIn: Money;
+  transferOut: Money;
+  /** Change of the account's balance over the period. */
+  net: Money;
+}
+
+/** Money in and out of one account in a range, split by kind. */
+export function accountFlow(txs: Transaction[], accountId: number, range: DateRange): AccountFlow {
+  const f: AccountFlow = { income: 0, expense: 0, transferIn: 0, transferOut: 0, net: 0 };
+  for (const tx of txs) {
+    if (!inRange(tx.date, range)) continue;
+    if (tx.type === 'transfer') {
+      if (tx.toAccountId === accountId) f.transferIn += tx.amount;
+      else if (tx.fromAccountId === accountId) f.transferOut += tx.amount;
+    } else if (tx.accountId === accountId) {
+      if (tx.type === 'income') f.income += tx.amount;
+      else f.expense += tx.amount;
+    }
+  }
+  f.net = f.income + f.transferIn - f.expense - f.transferOut;
+  return f;
+}
+
 const sumBalances = (accounts: Account[], balances: Map<number, Money>) => accounts.reduce((sum, a) => sum + (balances.get(a.id) ?? 0), 0);
 
 /**

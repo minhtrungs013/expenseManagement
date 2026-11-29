@@ -89,6 +89,7 @@ function Navigation() {
         <Stack.Screen name="settings" options={{ title: 'Cài đặt' }} />
         <Stack.Screen name="appearance" options={{ title: 'Giao diện & màu sắc' }} />
         <Stack.Screen name="accounts/index" options={{ title: 'Tài khoản' }} />
+        <Stack.Screen name="accounts/[id]" options={{ title: 'Tài khoản' }} />
         <Stack.Screen name="accounts/edit" options={{ ...MODAL, title: 'Tài khoản' }} />
         <Stack.Screen name="categories/index" options={{ title: 'Danh mục' }} />
         <Stack.Screen name="categories/edit" options={{ ...MODAL, title: 'Danh mục' }} />

@@ -24,7 +24,7 @@ export default function AccountsScreen() {
         return (
           <View key={a.id}>
             {i > 0 && <Divider />}
-            <PressableScale onPress={() => router.push({ pathname: '/accounts/edit', params: { id: a.id } })} scaleTo={0.98} style={{ opacity: muted ? 0.6 : 1 }}>
+            <PressableScale onPress={() => router.push({ pathname: '/accounts/[id]', params: { id: a.id } })} scaleTo={0.98} style={{ opacity: muted ? 0.6 : 1 }}>
             <Row style={{ paddingVertical: 12 }} gap={12}>
               <IconBadge name={accountTypeMeta(a.type).icon} color={c.link} />
               <View style={{ flex: 1 }}>

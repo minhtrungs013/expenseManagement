@@ -45,7 +45,7 @@ export default function TransactionFormScreen() {
 
 function TransactionForm() {
   const c = useColors();
-  const params = useLocalSearchParams<{ id?: string; type?: TxType }>();
+  const params = useLocalSearchParams<{ id?: string; type?: TxType; accountId?: string }>();
   const { transactions, accounts, categories, balances, accountById, mutate } = useData();
 
   const editing = useMemo(() => (params.id ? transactions.find((t) => t.id === Number(params.id)) : undefined), [params.id, transactions]);
@@ -53,6 +53,9 @@ function TransactionForm() {
 
   /** Most recently used account for this type → fewer taps for repeated entries. */
   const lastAccountFor = (t: TxType): number | null => {
+    // Opened from an account's page: start with that account.
+    const preset = activeAccounts.find((a) => a.id === Number(params.accountId));
+    if (preset) return preset.id;
     const last = transactions.find((x) => x.type === t);
     const id = t === 'transfer' ? last?.fromAccountId : last?.accountId;
     return activeAccounts.find((a) => a.id === id)?.id ?? activeAccounts[0]?.id ?? null;

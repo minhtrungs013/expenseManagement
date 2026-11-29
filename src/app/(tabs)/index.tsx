@@ -109,7 +109,7 @@ export default function Dashboard() {
                 {activeAccounts.map((a) => {
                   const bal = balances.get(a.id) ?? 0;
                   return (
-                    <PressableScale key={a.id} onPress={() => router.push({ pathname: '/accounts/edit', params: { id: a.id } })} style={[styles.accountCard, surface(c)]}>
+                    <PressableScale key={a.id} onPress={() => router.push({ pathname: '/accounts/[id]', params: { id: a.id } })} style={[styles.accountCard, surface(c)]}>
                       <IconBadge name={accountTypeMeta(a.type).icon} color={c.link} bg={c.primarySoft} size={36} />
                       <Row gap={4} style={{ marginTop: 10 }}>
                         {a.isSavings && <Ionicons name="lock-closed" size={11} color={c.income} />}
