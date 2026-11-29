@@ -5,9 +5,10 @@ import { BarChart, DonutChart } from '@/components/charts';
 import { AnimatedMoney, MonthSwitcher } from '@/components/finance';
 import { Appear } from '@/components/motion';
 import { Body, Card, CategoryIcon, Divider, EmptyState, FillBar, IconBadge, Row, SectionHeader, Segmented, Skeleton, surface, TabScreen, Txt } from '@/components/ui';
-import { expensesByCategory, summarize, trend, type Granularity } from '@/domain/calc';
+import { summarize, totalsByCategory, trend, type Granularity } from '@/domain/calc';
 import { monthRange, today } from '@/domain/dates';
 import { formatCompact, formatMoney } from '@/domain/money';
+import type { CategoryType } from '@/domain/types';
 import { useData } from '@/state/DataProvider';
 import { useColors } from '@/theme/ThemeProvider';
 
@@ -15,6 +16,11 @@ const GRANULARITY: { value: Granularity; label: string; count: number }[] = [
   { value: 'week', label: 'Tuần', count: 8 },
   { value: 'month', label: 'Tháng', count: 6 },
   { value: 'year', label: 'Năm', count: 5 },
+];
+
+const CATEGORY_TYPES: { value: CategoryType; label: string }[] = [
+  { value: 'expense', label: 'Chi tiêu' },
+  { value: 'income', label: 'Thu nhập' },
 ];
 
 /** Shows at most this many categories in the donut; the rest are merged into "Còn lại". */
@@ -26,11 +32,13 @@ export default function ReportsScreen() {
   const now = new Date();
   const [ym, setYm] = useState({ year: now.getFullYear(), month: now.getMonth() });
   const [granularity, setGranularity] = useState<Granularity>('month');
+  const [catType, setCatType] = useState<CategoryType>('expense');
   const [chartWidth, setChartWidth] = useState(0);
 
   const range = useMemo(() => monthRange(ym.year, ym.month), [ym]);
   const summary = useMemo(() => summarize(transactions, range), [transactions, range]);
-  const byCategory = useMemo(() => expensesByCategory(transactions, range), [transactions, range]);
+  const byCategory = useMemo(() => totalsByCategory(transactions, range, catType), [transactions, range, catType]);
+  const catTotal = catType === 'income' ? summary.income : summary.expense;
   const buckets = useMemo(() => {
     const g = GRANULARITY.find((x) => x.value === granularity)!;
     return trend(transactions, granularity, today(), g.count);
@@ -76,17 +84,22 @@ export default function ReportsScreen() {
             </Appear>
 
             <Appear index={2}>
-              <SectionHeader title="Chi tiêu theo danh mục" />
-              <Card style={{ marginTop: 10 }}>
+              <SectionHeader title="Thu chi theo danh mục" />
+              <Card style={{ marginTop: 10, gap: 14 }}>
+                <Segmented options={CATEGORY_TYPES} value={catType} onChange={setCatType} colorFor={(v) => (v === 'income' ? c.income : c.expense)} />
                 {slices.length === 0 ? (
-                  <EmptyState icon="pie-chart-outline" title="Chưa có chi tiêu" message="Không có khoản chi nào trong tháng này." />
+                  catType === 'income' ? (
+                    <EmptyState icon="pie-chart-outline" title="Chưa có thu nhập" message="Không có khoản thu nào trong tháng này." />
+                  ) : (
+                    <EmptyState icon="pie-chart-outline" title="Chưa có chi tiêu" message="Không có khoản chi nào trong tháng này." />
+                  )
                 ) : (
                   <View style={{ gap: 14 }}>
                     <View style={{ alignItems: 'center', paddingVertical: 4 }}>
-                      <DonutChart data={slices} centerTitle="Tổng chi" centerValue={formatCompact(summary.expense)} />
+                      <DonutChart data={slices} centerTitle={catType === 'income' ? 'Tổng thu' : 'Tổng chi'} centerValue={formatCompact(catTotal)} />
                     </View>
                     {slices.map((s) => {
-                      const pct = summary.expense > 0 ? (s.value / summary.expense) * 100 : 0;
+                      const pct = catTotal > 0 ? (s.value / catTotal) * 100 : 0;
                       return (
                         <View key={s.key} style={{ gap: 6 }}>
                           <Row gap={10}>
@@ -152,7 +165,7 @@ function StatTile({ icon, label, value, color }: { icon: 'arrow-down' | 'arrow-u
   );
 }
 
-/** Thin bar showing a category's share of total spending. */
+/** Thin bar showing a category's share of the period's total income or spending. */
 function ShareBar({ percent, color }: { percent: number; color: string }) {
   return (
     <View style={{ marginLeft: 40 }}>

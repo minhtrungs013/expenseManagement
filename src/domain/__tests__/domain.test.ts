@@ -1,6 +1,6 @@
 import { describe, expect, test } from '@jest/globals';
 
-import { budgetProgress, budgetStatus, computeBalances, expensesByCategory, savingRate, savingsBalance, summarize, totalBalance, trend } from '../calc';
+import { budgetProgress, budgetStatus, computeBalances, expensesByCategory, savingRate, savingsBalance, summarize, totalBalance, totalsByCategory, trend } from '../calc';
 import { applyFilter, EMPTY_FILTER } from '../filter';
 import { formatCompact, formatMoney, formatSigned, parseAmount } from '../money';
 import type { Account, Budget, Category, Transaction } from '../types';
@@ -100,6 +100,24 @@ describe('summary', () => {
     expect(r).toEqual([
       { categoryId: 2, total: 300 },
       { categoryId: 1, total: 150 },
+    ]);
+  });
+
+  test('income by category counts income only', () => {
+    const r = totalsByCategory(
+      [
+        tx({ type: 'income', amount: 15_000_000, accountId: 1, categoryId: 20 }),
+        tx({ type: 'income', amount: 2_000_000, accountId: 1, categoryId: 21 }),
+        tx({ type: 'income', amount: 1_000_000, accountId: 1, categoryId: 21 }),
+        tx({ type: 'expense', amount: 500_000, accountId: 1, categoryId: 10 }),
+        tx({ type: 'income', amount: 7_000_000, accountId: 1, categoryId: 20, date: '2026-09-30' }),
+      ],
+      OCT,
+      'income',
+    );
+    expect(r).toEqual([
+      { categoryId: 20, total: 15_000_000 },
+      { categoryId: 21, total: 3_000_000 },
     ]);
   });
 

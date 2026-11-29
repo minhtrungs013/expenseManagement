@@ -1,5 +1,5 @@
 import { fromISODate, inRange, monthRange, toISODate } from './dates';
-import type { Account, Budget, DateRange, ISODate, Money, Transaction } from './types';
+import type { Account, Budget, CategoryType, DateRange, ISODate, Money, Transaction } from './types';
 
 /**
  * Balance of every account = initial balance + effect of all its transactions.
@@ -63,13 +63,18 @@ export function savingRate(income: Money, expense: Money): number | null {
   return ((income - expense) / income) * 100;
 }
 
-export function expensesByCategory(txs: Transaction[], range: DateRange): { categoryId: number; total: Money }[] {
+/** Income or expense totals per category in a range, largest first. Transfers are never counted. */
+export function totalsByCategory(txs: Transaction[], range: DateRange, type: CategoryType): { categoryId: number; total: Money }[] {
   const totals = new Map<number, Money>();
   for (const tx of txs) {
-    if (tx.type !== 'expense' || tx.categoryId == null || !inRange(tx.date, range)) continue;
+    if (tx.type !== type || tx.categoryId == null || !inRange(tx.date, range)) continue;
     totals.set(tx.categoryId, (totals.get(tx.categoryId) ?? 0) + tx.amount);
   }
   return [...totals.entries()].map(([categoryId, total]) => ({ categoryId, total })).sort((a, b) => b.total - a.total);
+}
+
+export function expensesByCategory(txs: Transaction[], range: DateRange): { categoryId: number; total: Money }[] {
+  return totalsByCategory(txs, range, 'expense');
 }
 
 // ---------- Budgets ----------
