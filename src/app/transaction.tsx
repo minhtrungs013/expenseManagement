@@ -1,6 +1,6 @@
 ﻿import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Alert, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, useAnimatedStyle, useSharedValue, withSequence, withTiming, ZoomIn, ZoomOut } from 'react-native-reanimated';
 
 import { accountTypeMeta, DateField } from '@/components/finance';
@@ -157,7 +157,7 @@ function TransactionForm() {
   };
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <>
       <Stack.Screen options={{ title: editing ? 'Sửa giao dịch' : 'Thêm giao dịch' }} />
       <Body>
         <Segmented options={TYPE_OPTIONS} value={type} onChange={changeType} colorFor={typeColorOf} />
@@ -239,7 +239,7 @@ function TransactionForm() {
         value={picker === 'to' ? toAccountId : picker === 'from' ? fromAccountId : accountId}
         onSelect={(id) => (picker === 'to' ? setToAccountId(id) : picker === 'from' ? setFromAccountId(id) : setAccountId(id))}
       />
-    </KeyboardAvoidingView>
+    </>
   );
 }
 

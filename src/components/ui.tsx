@@ -1,7 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useEffect, useState, type ComponentProps, type ReactNode } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import {
   ActivityIndicator,
+  Keyboard,
+  KeyboardAvoidingView,
   Modal,
   Platform,
   ScrollView,
@@ -91,19 +94,54 @@ export function TabScreen({ title, subtitle, right, children }: { title: string;
   );
 }
 
-/** Scrollable page body with standard padding. Leaves room for the floating tab bar. */
+/** Gap kept between a focused input and the top of the keyboard. */
+const KEYBOARD_MARGIN = 24;
+
+/**
+ * Scrollable page body with standard padding. Leaves room for the floating tab bar.
+ * Keeps the focused input above the keyboard: Android apps are edge-to-edge, so the window no longer
+ * resizes for the keyboard and KeyboardAvoidingView needs an explicit `padding` behavior there too.
+ */
 export function Body({ children, style, tabBarSpace = false }: { children: ReactNode; style?: StyleProp<ViewStyle>; tabBarSpace?: boolean }) {
   const c = useColors();
   const insets = useSafeAreaInsets();
+  const scrollRef = useRef<ScrollView>(null);
+  const scrollY = useRef(0);
+
+  // Scrolls only when the focused input ends up behind the keyboard. Listens only while this screen is in
+  // front, so screens underneath (e.g. Home behind a form) don't scroll too.
+  useFocusEffect(
+    useCallback(() => {
+      const sub = Keyboard.addListener('keyboardDidShow', (e) => {
+        const keyboardTop = e.endCoordinates.screenY;
+        requestAnimationFrame(() => {
+          const input = TextInput.State.currentlyFocusedInput();
+          const scroll = scrollRef.current;
+          if (!input || !scroll) return;
+          input.measureInWindow((_x, y, _w, h) => {
+            const hidden = y + h + KEYBOARD_MARGIN - keyboardTop;
+            if (hidden > 0) scroll.scrollTo({ y: scrollY.current + hidden, animated: true });
+          });
+        });
+      });
+      return () => sub.remove();
+    }, []),
+  );
+
   return (
-    <ScrollView
-      style={{ flex: 1, backgroundColor: c.bg }}
-      contentContainerStyle={[{ padding: 16, paddingBottom: (tabBarSpace ? 96 : 32) + insets.bottom, gap: 12 }, style]}
-      keyboardShouldPersistTaps="handled"
-      showsVerticalScrollIndicator={false}
-    >
-      {children}
-    </ScrollView>
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+      <ScrollView
+        ref={scrollRef}
+        style={{ flex: 1, backgroundColor: c.bg }}
+        contentContainerStyle={[{ padding: 16, paddingBottom: (tabBarSpace ? 96 : 32) + insets.bottom, gap: 12 }, style]}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+        scrollEventThrottle={64}
+        onScroll={(e) => (scrollY.current = e.nativeEvent.contentOffset.y)}
+      >
+        {children}
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
